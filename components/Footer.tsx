@@ -146,7 +146,7 @@ export default function Footer() {
         </p>
 
         <div className="small mt-8 flex flex-col gap-4 border-t border-line pt-6 text-mute sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 {company.name}. Figures on this site are sample data.</p>
+          <p>© 2027 {company.name}. Figures on this site are sample data.</p>
           <div className="flex items-center justify-between gap-6">
             <p>Website design demo by Optima Web Design</p>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="group btn btn-glass !h-11 !min-h-0 !w-11 shrink-0 !p-0" aria-label="Back to top">
