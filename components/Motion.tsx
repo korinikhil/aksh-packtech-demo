@@ -68,14 +68,34 @@ export default function Motion() {
     }
 
     // ----- reading bar and scroll-pushed bands -----
+    // The two numbers are written straight onto the few elements that use them (the bar, the logo mark, the bands).
+    // Written on <html> instead, every scroll frame made the browser restyle the whole page, which is what made phones stutter.
+    const readers = document.getElementsByClassName("progress");
+    const marks = document.getElementsByClassName("logo-mark");
+    const bands = document.getElementsByClassName("band-push");
+    let pageHeight = root.scrollHeight;
+    const measure = () => (pageHeight = root.scrollHeight);
+    const sized = new ResizeObserver(measure);
+    sized.observe(document.body);
     let ticking = false;
+    let lastRead = "";
+    let lastPush = "";
     const onScroll = () => {
       if (ticking) return;
       ticking = true;
       requestAnimationFrame(() => {
-        const max = root.scrollHeight - window.innerHeight;
-        root.style.setProperty("--read", String(max > 0 ? window.scrollY / max : 0));
-        root.style.setProperty("--push", String(Math.round(window.scrollY * 0.12)));
+        const max = pageHeight - window.innerHeight;
+        const read = String(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+        const push = String(Math.round(window.scrollY * 0.12));
+        if (read !== lastRead) {
+          lastRead = read;
+          for (let i = 0; i < readers.length; i++) (readers[i] as HTMLElement).style.setProperty("--read", read);
+          for (let i = 0; i < marks.length; i++) (marks[i] as HTMLElement).style.setProperty("--read", read);
+        }
+        if (push !== lastPush) {
+          lastPush = push;
+          for (let i = 0; i < bands.length; i++) (bands[i] as HTMLElement).style.setProperty("--push", push);
+        }
         ticking = false;
       });
     };
@@ -92,6 +112,7 @@ export default function Motion() {
 
     return () => {
       seen.disconnect();
+      sized.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onMove);
     };

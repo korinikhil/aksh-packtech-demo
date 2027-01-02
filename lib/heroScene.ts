@@ -196,6 +196,7 @@ export function createHeroScene(canvas: HTMLCanvasElement, host: HTMLElement, ho
     mat.opacity = 0.08;
     mat.depthWrite = false;
     mat.side = THREE.DoubleSide;
+    mat.forceSinglePass = true; // drawn once, not twice: at this faintness the result is the same, with half the draw calls
     m.material = mat;
     m.castShadow = m.receiveShadow = false;
   });

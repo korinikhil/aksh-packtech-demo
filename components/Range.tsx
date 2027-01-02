@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { machines, render } from "@/lib/site";
 import type { ModelKind } from "@/lib/models";
+import { startScene } from "@/lib/sceneQueue";
 
 type Api = { go(i: number): void; turn(d: number): void; dispose(): void };
 const AUTO_MS = 5600;
@@ -26,7 +27,7 @@ export default function Range() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const build = async () => {
       try {
         const { createShowroom } = await import("@/lib/showroom");
         if (!alive || !canvas.current) return;
@@ -35,11 +36,14 @@ export default function Range() {
       } catch {
         setFailed(true);
       }
-    })();
+    };
+    // built when the visitor gets near it, or quietly while the page is idle: see lib/sceneQueue.ts
+    const cancel = section.current ? startScene(section.current, build) : () => {};
     const io = new IntersectionObserver((e) => setInView(e[0].isIntersecting), { threshold: 0.35 });
     if (section.current) io.observe(section.current);
     return () => {
       alive = false;
+      cancel();
       io.disconnect();
       api.current?.dispose();
       api.current = null;

@@ -19,9 +19,13 @@ export function createStage(canvas: HTMLCanvasElement, kind: ModelKind, opts: { 
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(3.5, 7, 4.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.radius = 16;
-  key.shadow.blurSamples = 25;
+  // The soft shadow is the most expensive thing in the picture: the shadow map is blurred on every frame.
+  // On a phone the map is half the size with the blur scaled to match, so the shadow is just as soft and looks the same
+  // on a small screen, at roughly an eighth of the blurring work. Larger screens keep the full-size map.
+  const phone = !opts.still && window.innerWidth < 768;
+  key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
+  key.shadow.radius = phone ? 8 : 16;
+  key.shadow.blurSamples = phone ? 13 : 25;
   key.shadow.bias = -0.0004;
   const sc = key.shadow.camera as THREE.OrthographicCamera;
   sc.left = sc.bottom = -4;

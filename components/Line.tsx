@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { stations } from "@/lib/site";
 import type { ModelKind } from "@/lib/models";
 import Shot from "./Shot";
+import { startScene } from "@/lib/sceneQueue";
 
 type Api = { focus(i: number): void; dispose(): void };
 const STEP_MS = 5600;
@@ -24,7 +25,7 @@ export default function Line() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const build = async () => {
       try {
         const { createLine } = await import("@/lib/lineScene");
         if (!alive || !canvas.current) return;
@@ -42,11 +43,14 @@ export default function Line() {
       } catch {
         setFailed(true);
       }
-    })();
+    };
+    // built when the visitor gets near it, or quietly while the page is idle: see lib/sceneQueue.ts
+    const cancel = section.current ? startScene(section.current, build) : () => {};
     const io = new IntersectionObserver((e) => setInView(e[0].isIntersecting), { threshold: 0.3 });
     if (section.current) io.observe(section.current);
     return () => {
       alive = false;
+      cancel();
       io.disconnect();
       api.current?.dispose();
       api.current = null;

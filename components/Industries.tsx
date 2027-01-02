@@ -5,6 +5,7 @@ import Link from "next/link";
 import { industries, machines } from "@/lib/site";
 import type { PackSpec } from "@/lib/packOrbit";
 import Shot from "./Shot";
+import { startScene } from "@/lib/sceneQueue";
 
 type Api = { go(i: number): void; dispose(): void };
 const AUTO_MS = 5200;
@@ -34,7 +35,7 @@ export default function Industries() {
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const build = async () => {
       try {
         const { createPackOrbit } = await import("@/lib/packOrbit");
         if (!alive || !canvas.current) return;
@@ -43,11 +44,14 @@ export default function Industries() {
       } catch {
         setFailed(true);
       }
-    })();
+    };
+    // built when the visitor gets near it, or quietly while the page is idle: see lib/sceneQueue.ts
+    const cancel = section.current ? startScene(section.current, build) : () => {};
     const io = new IntersectionObserver((e) => setInView(e[0].isIntersecting), { threshold: 0.25 });
     if (section.current) io.observe(section.current);
     return () => {
       alive = false;
+      cancel();
       io.disconnect();
       api.current?.dispose();
       api.current = null;

@@ -259,6 +259,16 @@ export default function Mascot() {
     let state: Mode = "sit";
     let lastScroll = 0;
     let lastY = window.scrollY;
+    // Page measurements are kept here and refreshed only when they change.
+    // Asking the browser for them on every frame made it lay the page out again each time, which is slow on a phone.
+    const view = { y: window.scrollY, w: window.innerWidth, h: window.innerHeight, page: document.documentElement.scrollHeight };
+    const onSize = () => {
+      view.w = window.innerWidth;
+      view.h = window.innerHeight;
+      view.page = document.documentElement.scrollHeight;
+    };
+    const sized = new ResizeObserver(onSize);
+    sized.observe(document.body);
     let lastMove = performance.now();
     let stillSince = performance.now();
     let scale = 1;
@@ -422,6 +432,7 @@ export default function Mascot() {
     /* ---- listeners ---- */
     const onScroll = () => {
       const y = window.scrollY;
+      view.y = y;
       if (Math.abs(y - lastY) > 2) {
         setDir(y > lastY ? "down" : "up");
         lastY = y;
@@ -542,6 +553,7 @@ export default function Mascot() {
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onSize);
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
@@ -602,10 +614,10 @@ export default function Mascot() {
       const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
       last = t;
       const now = performance.now();
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = view.w;
+      const h = view.h;
       const phone = w < 768;
-      const top = window.scrollY < 70;
+      const top = view.y < 70;
       const moving = now - lastScroll < 200;
       const menuOpen = !!document.querySelector(".menu.open");
 
@@ -613,9 +625,10 @@ export default function Mascot() {
       let tx: number;
       let ty: number;
       let sent = false;
-      const s = seat();
       if (goal && now > goal.until) send(null);
       const g = goal && !quiet && !play3 ? goal.at() : null;
+      // his seat on the menu bar is only measured while he is actually sitting on it
+      const s = top && !play3 && !quiet && !g ? seat() : null;
       if (play3) {
         // the game: he runs along the bottom under the pointer
         scale = phone ? 0.95 : 1.25;
@@ -635,8 +648,8 @@ export default function Mascot() {
         ty = s.y;
         scale = Math.max(0.56, Math.min(1, (s.room - 6) / 50)) * (phone ? 0.92 : 1);
       } else {
-        const max = document.documentElement.scrollHeight - h;
-        const read = max > 0 ? window.scrollY / max : 0;
+        const max = view.page - h;
+        const read = max > 0 ? view.y / max : 0;
         scale = phone ? 0.74 : w < 1500 ? 0.9 : 1.08;
         tx = w - (phone ? 30 : w < 1500 ? 40 : 60);
         ty = 150 + read * (h - (phone ? 330 : 250));
@@ -651,9 +664,9 @@ export default function Mascot() {
       }
       const far = !hold && !play3 && Math.hypot(tx - pos.x, ty - pos.y) > 14;
 
-      trail.push([now, window.scrollY]);
+      trail.push([now, view.y]);
       while (trail.length > 2 && now - trail[0][0] > 450) trail.shift();
-      const spinning = moving && !reduce && !quiet && now > selfScroll && Math.abs(window.scrollY - trail[0][1]) > Math.max(650, h * 0.85);
+      const spinning = moving && !reduce && !quiet && now > selfScroll && Math.abs(view.y - trail[0][1]) > Math.max(650, h * 0.85);
       if (spinning) dizzy = true;
       setTumble(spinning);
 
@@ -783,6 +796,8 @@ export default function Mascot() {
       timers.forEach(clearTimeout);
       stopGame();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onSize);
+      sized.disconnect();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

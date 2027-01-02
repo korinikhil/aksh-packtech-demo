@@ -10,6 +10,9 @@ export default function SmoothScroll() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A touch screen already scrolls smoothly by itself and Lenis leaves finger scrolling alone,
+    // so on phones it only added work to every scroll frame. It stays on for mouse and trackpad.
+    if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
 
     const lenis = new Lenis({ duration: 1.05 });
     lenis.on("scroll", ScrollTrigger.update);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { company, waLink } from "@/lib/site";
 import type { AnchorId, Mode, Stats, createHeroScene } from "@/lib/heroScene";
+import { holdScenes } from "@/lib/sceneQueue";
 
 const PER_CARTON = 10;
 const SPEED = { min: 40, max: 180, step: 20, start: 120 };
@@ -54,6 +55,8 @@ export default function Hero() {
       gsap.fromTo(".hero-fade", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 1, ease: "expo.out", stagger: 0.09, delay: 0.9 });
     }, panel);
 
+    // the scenes further down the page wait until this one is on screen
+    const release = holdScenes();
     (async () => {
       try {
         const { createHeroScene } = await import("@/lib/heroScene");
@@ -73,11 +76,14 @@ export default function Hero() {
         setReady(true);
       } catch {
         setFailed(true); // this device cannot draw 3D: show the still picture instead
+      } finally {
+        release();
       }
     })();
 
     return () => {
       alive = false;
+      release();
       ctx.revert();
       scene.current?.dispose();
       scene.current = null;
